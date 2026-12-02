@@ -27,10 +27,11 @@ function sampleData(): AppData {
   d.profiles[1].rifle = { ...d.profiles[1].rifle, dragModel: 'G1', bc: 0.13, bulletLengthIn: 0.6, twistIn: undefined }
   d.profiles[0].notes = 'Barrel #2, new brass'
   d.profiles[0].factory = { loadId: 'hornady-65cm-140-eldm', barrelIn: 22, mvEstimated: true }
+  d.profiles[0].rifle = { ...d.profiles[0].rifle, scopeTravel: 28.5, scopeTravelUnit: 'mil' }
   d.profiles[0].truingHistory = [{ field: 'muzzleVelocityFps', from: 2680, to: 2710, at: '2026-11-10T09:00:00.000Z', mvWasEstimated: true }]
   d.profiles[0].guessed = ['twistIn']
   d.conditions.temperatureF = 33
-  d.shoot = { ...d.shoot, profileId: 'b', rangeYd: 450, windClock: 10 }
+  d.shoot = { ...d.shoot, profileId: 'b', rangeYd: 450, windClock: 10, angleDeg: -7 }
   d.settings = { angleUnit: 'moa', theme: 'night', glove: true, leftHanded: true, holdMode: 'hold', cardWindsMph: [4, 8], rangeCard: { stepYd: 25, maxYd: 650 } }
   d.matches = [
     {
@@ -44,7 +45,7 @@ function sampleData(): AppData {
           id: 's1',
           name: 'Stage 1',
           targets: [
-            { name: 'T1', rangeYd: 611 },
+            { name: 'T1', rangeYd: 611, angleDeg: 8 },
             { name: 'T2', rangeYd: 639 },
           ],
           order: ['T1', 'T2', 'T1'],
@@ -71,7 +72,7 @@ function sampleData(): AppData {
       createdAt: '2026-11-07T10:00:00.000Z',
       rangeYd: 700,
       conditions: d.conditions,
-      wind: { windSpeedMph: 6, windClock: 2 },
+      wind: { windSpeedMph: 6, windClock: 2, angleDeg: 4 },
       actualElevationMil: 5.3,
       actualWindageMil: -0.4,
       confirmed: true,

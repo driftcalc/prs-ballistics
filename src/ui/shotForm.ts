@@ -79,6 +79,17 @@ export const SECTIONS: { id: SectionId; title: string; fields: Field[] }[] = [
         max: 3,
         hint: 'Needed with twist and diameter for spin drift. Leave blank to skip spin drift.',
       },
+      {
+        kind: 'number',
+        key: 'scopeTravel',
+        label: 'Elevation left above your zero',
+        unit: '',
+        optional: true,
+        min: 1,
+        max: 300,
+        hint: "How far your scope can still dial UP from your zero (its total travel minus what zeroing used; a 20 MOA base leaves more). Dial up to the stop and count. Blank = don't warn.",
+      },
+      { kind: 'select', key: 'scopeTravelUnit', label: 'Turret units', options: [['mil', 'MIL'], ['moa', 'MOA']] },
     ],
   },
   {
@@ -233,7 +244,8 @@ export function parseFormValues(values: FormValues, ids: SectionId[] = ALL): Par
     }
     const raw = (values[f.key] ?? '').replace(',', '.')
     if (f.kind === 'select') {
-      out[f.key] = f.key === 'windClock' ? Number(raw) : raw
+      // A choice that was never set (e.g. turret units on an older rifle) stays unset.
+      out[f.key] = raw === '' ? (f.key === 'scopeTravelUnit' ? undefined : raw) : f.key === 'windClock' ? Number(raw) : raw
       continue
     }
     if (raw === '') {

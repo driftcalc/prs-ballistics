@@ -13,6 +13,8 @@ export const RIFLE_KEYS = [
   'zeroRangeYd',
   'twistIn',
   'twistDirection',
+  'scopeTravel',
+  'scopeTravelUnit',
 ] as const satisfies readonly (keyof UsShotInputs)[]
 
 export const CONDITION_KEYS = [
@@ -23,7 +25,8 @@ export const CONDITION_KEYS = [
   'humidityPct',
 ] as const satisfies readonly (keyof UsShotInputs)[]
 
-export const WIND_KEYS = ['windSpeedMph', 'windClock'] as const satisfies readonly (keyof UsShotInputs)[]
+/** What changes shot to shot: wind and the uphill/downhill angle. */
+export const WIND_KEYS = ['windSpeedMph', 'windClock', 'angleDeg'] as const satisfies readonly (keyof UsShotInputs)[]
 
 /** Rifle + bullet + load data. */
 export type RifleData = Pick<UsShotInputs, (typeof RIFLE_KEYS)[number]>

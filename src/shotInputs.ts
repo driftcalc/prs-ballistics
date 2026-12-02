@@ -27,6 +27,14 @@ export interface UsShotInputs {
   windSpeedMph: number
   /** Clock position the wind comes from: 12 = head wind, 3 = from the right. */
   windClock: number
+  /** Shot angle in degrees: + uphill, − downhill, 0 or missing = flat ground. */
+  angleDeg?: number
+  /**
+   * How much elevation the scope can still dial above the zero, in `scopeTravelUnit`
+   * (missing = unknown, no dial-limit warning). Not used by the ballistics engine.
+   */
+  scopeTravel?: number
+  scopeTravelUnit?: 'mil' | 'moa'
 }
 
 export const DEFAULT_INPUTS: UsShotInputs = {
@@ -69,5 +77,6 @@ export function toShotInput(us: UsShotInputs): ShotInput {
     humidity: us.humidityPct / 100,
     windSpeed: u.mphToMps(us.windSpeedMph),
     windDirection: u.clockToRadians(us.windClock),
+    lookAngle: us.angleDeg ? u.degreesToRadians(us.angleDeg) : undefined,
   }
 }

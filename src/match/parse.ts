@@ -7,6 +7,8 @@ export interface StageTarget {
   /** Upper-case name, e.g. "T1". */
   name: string
   rangeYd: number
+  /** Shot angle in degrees: + uphill, − downhill; missing = flat ground. */
+  angleDeg?: number
 }
 
 export interface ParsedTargets {

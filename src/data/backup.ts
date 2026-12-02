@@ -160,6 +160,8 @@ const CSV_COLUMNS: [heading: string, key: 'name' | 'notes' | (typeof RIFLE_KEYS)
   ['Zero range (yd)', 'zeroRangeYd'],
   ['Twist (in per turn)', 'twistIn'],
   ['Twist direction (right/left)', 'twistDirection'],
+  ['Elevation left above zero', 'scopeTravel'],
+  ['Turret units (mil/moa)', 'scopeTravelUnit'],
 ]
 
 const csvCell = (v: unknown) => {

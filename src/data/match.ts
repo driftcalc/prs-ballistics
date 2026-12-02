@@ -81,7 +81,7 @@ export function matchProblem(m: Partial<Match> | undefined): string | undefined 
   if (!Array.isArray(m.stages)) return 'missing stages'
   for (const s of m.stages) {
     if (!s || typeof s.id !== 'string' || !Array.isArray(s.targets) || !Array.isArray(s.order)) return 'a stage is damaged'
-    if (s.targets.some((t) => typeof t?.name !== 'string' || typeof t?.rangeYd !== 'number')) return 'a target is damaged'
+    if (s.targets.some((t) => typeof t?.name !== 'string' || typeof t?.rangeYd !== 'number' || (t.angleDeg !== undefined && typeof t.angleDeg !== 'number'))) return 'a target is damaged'
   }
   return undefined
 }

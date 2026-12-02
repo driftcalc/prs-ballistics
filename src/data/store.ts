@@ -28,7 +28,9 @@ import {
 //     twist or sight height is still exactly the app's typical value get it marked, since nobody may have checked it.
 // 10 = stage card rows may have mach / muzzleMach (speed-of-sound warning). Nothing to convert: cards without
 //      them count as out of date, so the Match screen asks to "Update all cards" (they are never changed silently).
-export const DATA_VERSION = 10
+// 11 = uphill/downhill angle (shoot.angleDeg, log entry wind.angleDeg, stage target angleDeg) and scope
+//      elevation travel on rifles (scopeTravel + scopeTravelUnit). All optional: missing = flat / no limit.
+export const DATA_VERSION = 11
 const STORE_KEY = 'prs.data'
 
 export interface ShootState extends WindInputs {
