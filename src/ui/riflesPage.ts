@@ -164,7 +164,7 @@ function renderEditor(root: HTMLElement, p: RifleProfile): void {
       </section>
       <section class="card">
         <h2 class="card-title">Scope</h2>
-        ${renderFieldsByKey(['sightHeightIn'], values)}
+        ${renderFieldsByKey(['sightHeightIn', 'scopeTravel', 'scopeTravelUnit'], values)}
       </section>
       <section class="card">
         <h2 class="card-title">Load</h2>

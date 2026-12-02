@@ -1410,3 +1410,10 @@ body:has(main.field-screen) .appfoot {
 .angle-note {
   font-weight: 600;
 }
+
+.range-caption {
+  caption-side: top;
+  padding-bottom: var(--s2);
+  text-align: left;
+  font-weight: 700;
+}

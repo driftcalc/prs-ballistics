@@ -13,6 +13,7 @@ import { escapeHtml } from './format.ts'
 import { logProfile } from './logPage.ts'
 import { fromMil, holdLabel } from './logShotSheet.ts'
 import { icon } from '../design/icons.ts'
+import { angleLabel } from '../data/shootControls.ts'
 
 type Unit = 'mil' | 'moa'
 const fieldName = (f: 'muzzleVelocityFps' | 'bc') => (f === 'muzzleVelocityFps' ? 'muzzle velocity' : 'BC')
@@ -65,7 +66,7 @@ function pickStep(root: HTMLElement, profile: RifleProfile): void {
         <ul class="pick-list">${shots
           .map(
             (e) => `<li><label class="check-big"><input type="checkbox" data-shot="${e.id}"${unticked.has(e.id) ? '' : ' checked'} />
-              <span><strong>${e.rangeYd} yd</strong> · held ${hold(e.actualElevationMil!)} · predicted ${hold(e.predicted.elevationMil)}<br />
+              <span><strong>${e.rangeYd} yd</strong>${e.wind.angleDeg ? ` · ${angleLabel(e.wind.angleDeg)}` : ''} · held ${hold(e.actualElevationMil!)} · predicted ${hold(e.predicted.elevationMil)}<br />
               ${new Date(e.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} · ${e.conditions.temperatureF}°F</span></label></li>`,
           )
           .join('')}</ul>

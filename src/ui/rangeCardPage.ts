@@ -4,7 +4,8 @@
 import { soundLabel, soundZone, type SoundZone } from '../ballistics/soundBarrier.ts'
 import { segmented, setSelected, stepper, emptyState } from '../design/components.ts'
 import type { CardRow } from '../data/match.ts'
-import { guessedText, guessNote, type RifleProfile } from '../data/profiles.ts'
+import { dialSplit } from '../data/dialLimit.ts'
+import { guessedText, guessNote, type RifleData, type RifleProfile } from '../data/profiles.ts'
 import { currentProfile, getData, RANGE_CARD_MAX_YD, RANGE_CARD_MIN_YD, updateData } from '../data/store.ts'
 import { computeRangeCard, type RangeCard } from '../match/rangeCard.ts'
 import { conditionsSummary, openConditionsSheet } from './conditionsSheet.ts'
@@ -22,10 +23,15 @@ function hold(rad: number, unit: Unit, kind: 'elevation' | 'windage', mode: 'dia
 }
 
 /** The table, used on screen and (once per unit) in print. */
-export function rangeTableHtml(card: RangeCard, unit: Unit, mode: 'dial' | 'hold', windsMph: number[]): string {
+export function rangeTableHtml(card: RangeCard, unit: Unit, mode: 'dial' | 'hold', windsMph: number[], rifle?: RifleData): string {
+  // Past the scope's travel (Dial mode): what to dial, then what to hold.
+  const elev = (rad: number) => {
+    const split = mode === 'dial' && rifle ? dialSplit(rad, rifle, unit) : undefined
+    return split ? `<span>${split.dial.toFixed(1)} max</span><span>+ ${split.hold.toFixed(1)}</span>` : hold(rad, unit, 'elevation', mode)
+  }
   const row = (r: CardRow) => `<tr>
       <th scope="row">${r.rangeYd}</th>
-      <td class="tone-elev">${hold(r.elevationRad, unit, 'elevation', mode)}</td>
+      <td class="tone-elev">${elev(r.elevationRad)}</td>
       ${r.wind.map((w) => `<td class="tone-wind"><span>${hold(w.fromLeftRad, unit, 'windage', mode)}</span><span>${hold(w.fromRightRad, unit, 'windage', mode)}</span></td>`).join('')}
     </tr>`
   const missing = (yd: number) => `<tr><th scope="row">${yd}</th><td>—</td>${windsMph.map(() => '<td>—</td>').join('')}</tr>`
@@ -40,6 +46,7 @@ export function rangeTableHtml(card: RangeCard, unit: Unit, mode: 'dial' | 'hold
     return line + row(r)
   })
   return `<table class="range-table">
+      <caption class="range-caption">Flat ground. For uphill or downhill shots, use Shoot.</caption>
       <thead><tr><th scope="col">Yd</th><th scope="col" class="tone-elev">Elev ${unit === 'mil' ? 'MIL' : 'MOA'}</th>
         ${windsMph.map((m) => `<th scope="col" class="tone-wind">${m} mph<br />L · R</th>`).join('')}</tr></thead>
       <tbody>${rows.join('')}${card.unreachableYd.map(missing).join('')}</tbody>
@@ -107,7 +114,7 @@ export function renderRangeCardPage(root: HTMLElement, param?: string): void {
       if (run !== latest) return
       shown = card
       box.innerHTML =
-        guessedNoteHtml(p) + rangeTableHtml(card, d.settings.angleUnit, d.settings.holdMode, d.settings.cardWindsMph) + unreachableNote(card)
+        guessedNoteHtml(p) + rangeTableHtml(card, d.settings.angleUnit, d.settings.holdMode, d.settings.cardWindsMph, p.rifle) + unreachableNote(card)
       root.querySelector<HTMLButtonElement>('[data-action="print"]')!.disabled = false
     } catch (e) {
       if (run !== latest) return
@@ -153,6 +160,6 @@ function printRangeCard(p: RifleProfile, card: RangeCard): void {
   const head = `<p class="print-head"><strong>${escapeHtml(p.name)}</strong> · ${escapeHtml(conditionsSummary(d.conditions))} ·
     wind full value, L = from the left, R = from the right · ${new Date().toLocaleDateString()}</p>`
   const table = (unit: Unit) =>
-    `<section class="print-range">${head}${guessedNoteHtml(p, true)}${rangeTableHtml(card, unit, d.settings.holdMode, d.settings.cardWindsMph)}${unreachableNote(card)}</section>`
+    `<section class="print-range">${head}${guessedNoteHtml(p, true)}${rangeTableHtml(card, unit, d.settings.holdMode, d.settings.cardWindsMph, p.rifle)}${unreachableNote(card)}</section>`
   printArea(table('mil') + table('moa'), 'margin: 0.5in;')
 }
