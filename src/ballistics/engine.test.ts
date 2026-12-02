@@ -105,3 +105,45 @@ describe('ballistics wrapper', () => {
     await expect(solveAt({ ...base, muzzleVelocity: 300 }, 20000)).rejects.toBeInstanceOf(BallisticsError)
   })
 })
+
+describe('uphill / downhill shot angle', () => {
+  const DEG = Math.PI / 180
+  const flat = () => solveAt(base, 800)
+  const at = (deg: number) => solveAt({ ...base, lookAngle: deg * DEG }, 800)
+
+  it('0 degrees gives exactly the flat-ground answer', async () => {
+    const f = await flat()
+    const z = await at(0)
+    expect(z.elevation).toBe(f.elevation)
+    expect(z.windage).toBe(f.windage)
+  })
+
+  it('uphill and downhill both need less elevation than flat at the same rangefinder distance', async () => {
+    const f = await flat()
+    const up = await at(10)
+    const down = await at(-10)
+    expect(up.elevation).toBeLessThan(f.elevation)
+    expect(down.elevation).toBeLessThan(f.elevation)
+    expect(up.elevation).toBeGreaterThan(0)
+    expect(down.elevation).toBeGreaterThan(0)
+  })
+
+  it('a steeper angle needs less elevation still', async () => {
+    const ten = await at(10)
+    const thirty = await at(30)
+    expect(thirty.elevation).toBeLessThan(ten.elevation)
+  })
+
+  it('a small angle changes the hold only a little (5 degrees at 800 yd: under 0.1 mil)', async () => {
+    const f = await flat()
+    const five = await at(5)
+    const mil = (rad: number) => rad * 1000
+    expect(mil(f.elevation - five.elevation)).toBeGreaterThan(0)
+    expect(mil(f.elevation - five.elevation)).toBeLessThan(0.1)
+  })
+
+  it('zero stays on flat ground: at the 100 yd zero distance an angle barely moves the hold', async () => {
+    const z = await solveAt({ ...base, lookAngle: 10 * DEG }, 100)
+    expect(Math.abs(z.elevation) * 1000).toBeLessThan(0.05)
+  })
+})

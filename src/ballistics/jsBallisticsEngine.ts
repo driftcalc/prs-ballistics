@@ -23,6 +23,8 @@ import { BallisticsError, type BallisticsEngine, type RangeSolution, type ShotIn
 
 // Ranges closer than this to the requested one count as "reached".
 const RANGE_MATCH_M = 0.01
+/** The library's own key for "distance along the line of sight" in HitResult.getAt (feet). */
+const SLANT_DISTANCE = 9
 
 function buildShot(input: ShotInput): Shot {
   const dm = new DragModel({
@@ -67,22 +69,39 @@ export function createJsBallisticsEngine(): BallisticsEngine {
         throw new BallisticsError(`Could not find a zero at that zero range (${(e as Error).message})`)
       }
 
+      // Zeroed on flat ground (above); an uphill/downhill shot then tilts the line of sight.
+      const angled = !!input.lookAngle
+      if (angled) shot.lookAngle = UNew.Radian(input.lookAngle!)
+
       const results: RangeSolution[] = []
       for (const range of ranges) {
-        // One run per range so the last sample lands exactly on the target distance.
         let hit: Awaited<ReturnType<typeof calc.fire>>
+        let point: Awaited<ReturnType<typeof hit.getAt>> | undefined
         try {
-          hit = await calc.fire({ shot, trajectoryRange: UNew.Meter(range), trajectoryStep: UNew.Meter(range) })
+          if (!angled) {
+            // Flat: one run per range so the last sample lands exactly on the target distance.
+            hit = await calc.fire({ shot, trajectoryRange: UNew.Meter(range), trajectoryStep: UNew.Meter(range) })
+          } else {
+            // Angled: the target is `range` along the line of sight (what a rangefinder reads),
+            // which is never farther across the ground. Sample finely, then let the library
+            // find the point at that line-of-sight distance.
+            hit = await calc.fire({ shot, trajectoryRange: UNew.Meter(range), trajectoryStep: UNew.Meter(range / 50) })
+            point = await hit.getAt(SLANT_DISTANCE, UNew.Meter(range).In(Unit.Foot))
+          }
         } catch (e) {
           // The library stops when the bullet falls too far or too slow ("Max range not reached").
           // Same plain message as the check below; the numbers themselves are untouched.
           if (e instanceof LibraryRangeError) throw new BallisticsError('The bullet does not reach that distance with these inputs.')
+          if (angled) throw new BallisticsError('The bullet does not reach that distance at this angle.')
           throw e
         }
-        const point = hit.samples.at(-1)
-        if (!point || Math.abs(point.distance.In(Unit.Meter) - range) > RANGE_MATCH_M) {
-          throw new BallisticsError('The bullet does not reach that distance with these inputs.')
+        if (!angled) {
+          point = hit.samples.at(-1)
+          if (!point || Math.abs(point.distance.In(Unit.Meter) - range) > RANGE_MATCH_M) {
+            throw new BallisticsError('The bullet does not reach that distance with these inputs.')
+          }
         }
+        if (!point) throw new BallisticsError('The bullet does not reach that distance with these inputs.')
         results.push({
           range,
           // Library angles say where the bullet lands; the scope correction is the opposite.

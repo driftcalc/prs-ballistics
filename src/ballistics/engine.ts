@@ -41,6 +41,13 @@ export interface ShotInput {
    * down-range (12 o'clock). So 3 o'clock (from the right) = pi/2.
    */
   windDirection: number
+  /**
+   * Shot angle: the line of sight to the target, radians from horizontal.
+   * Positive = uphill, negative = downhill. Leave out (or 0) for flat ground.
+   * The rifle is still zeroed on flat ground; target distances are then read
+   * along this line of sight, the way a rangefinder measures them.
+   */
+  lookAngle?: number
 }
 
 /** The answer at one distance. All values SI. */
