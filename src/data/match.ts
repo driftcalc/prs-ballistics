@@ -7,6 +7,8 @@ import type { Conditions, RifleData } from './profiles.ts'
 export interface CardRow {
   name: string
   rangeYd: number
+  /** Uphill (+) / downhill (−) degrees the row was worked out for; missing = flat. */
+  angleDeg?: number
   /** Up = positive. */
   elevationRad: number
   /** Right = positive, for wind FROM the left (9 o'clock) and FROM the right (3 o'clock), per card wind speed. */
@@ -70,7 +72,7 @@ export function cardIsStale(stage: Stage, rifle: RifleData | undefined, conditio
     !same(c.conditions, conditions) ||
     c.windsMph.join() !== windsMph.join() ||
     cardLacksMach(stage) ||
-    c.rows.map((r) => `${r.name} ${r.rangeYd}`).join() !== stage.targets.map((t) => `${t.name} ${t.rangeYd}`).join()
+    c.rows.map((r) => `${r.name} ${r.rangeYd} ${r.angleDeg ?? 0}`).join() !== stage.targets.map((t) => `${t.name} ${t.rangeYd} ${t.angleDeg ?? 0}`).join()
   )
 }
 

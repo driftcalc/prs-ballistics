@@ -53,3 +53,29 @@ describe('parseOrder', () => {
     expect(parseOrder('', targets)).toEqual({ order: [], problems: [] })
   })
 })
+
+describe('angles after a distance', () => {
+  it('reads +8 (uphill), -5 (downhill) and 8° and keeps flat targets flat', () => {
+    const { targets, problems } = parseTargets('T1 611 +8, T2 639, T3 700 -5, T4 750 8°')
+    expect(problems).toEqual([])
+    expect(targets).toEqual([
+      { name: 'T1', rangeYd: 611, angleDeg: 8 },
+      { name: 'T2', rangeYd: 639 },
+      { name: 'T3', rangeYd: 700, angleDeg: -5 },
+      { name: 'T4', rangeYd: 750, angleDeg: 8 },
+    ])
+  })
+
+  it('works with plain distances too, and a plain number is never an angle', () => {
+    expect(targetsText(parseTargets('611 +8 639 700').targets)).toBe('T1 611 +8, T2 639, T3 700')
+  })
+
+  it('writes angles back the same way', () => {
+    expect(targetsText(parseTargets('T1 611 +8, T3 700 -5').targets)).toBe('T1 611 +8, T3 700 -5')
+  })
+
+  it('explains an angle with no target, or one steeper than 45°', () => {
+    expect(parseTargets('+8 T1 611').problems).toEqual(['The angle +8 needs a target and distance before it, e.g. "T1 611 +8".'])
+    expect(parseTargets('T1 611 +60').problems).toEqual(["T1's angle 60° is steeper than 45°. Check it."])
+  })
+})

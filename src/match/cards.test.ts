@@ -73,3 +73,30 @@ describe('stage cards', () => {
     expect(cardLacksMach({ ...stage, card })).toBe(false)
   })
 })
+
+describe('stage cards with uphill / downhill targets', () => {
+  it('each target equals a single-shot prediction at its own angle; flat targets are unchanged', async () => {
+    const mixed: Stage = {
+      id: 's2',
+      name: 'Hillside',
+      targets: [
+        { name: 'T1', rangeYd: 611, angleDeg: 12 },
+        { name: 'T2', rangeYd: 700 },
+        { name: 'T3', rangeYd: 800, angleDeg: -8 },
+      ],
+      order: [],
+    }
+    const card = await computeCard(mixed, profile, DEFAULT_CONDITIONS, [10])
+    expect(card.rows.map((r) => r.angleDeg)).toEqual([12, undefined, -8])
+    for (const [i, t] of mixed.targets.entries()) {
+      const calm = await predict(profile.rifle, DEFAULT_CONDITIONS, { windSpeedMph: 0, windClock: 3, angleDeg: t.angleDeg }, t.rangeYd)
+      const left = await predict(profile.rifle, DEFAULT_CONDITIONS, { windSpeedMph: 10, windClock: 9, angleDeg: t.angleDeg }, t.rangeYd)
+      expect(radiansToMil(card.rows[i].elevationRad)).toBeCloseTo(calm.elevationMil, 9)
+      expect(radiansToMil(card.rows[i].wind[0].fromLeftRad)).toBeCloseTo(left.windageMil, 9)
+    }
+    // Changing a target's angle makes the card out of date.
+    const s = { ...mixed, card }
+    expect(cardIsStale(s, profile.rifle, DEFAULT_CONDITIONS, [10])).toBe(false)
+    expect(cardIsStale({ ...s, targets: [{ ...mixed.targets[0], angleDeg: 5 }, mixed.targets[1], mixed.targets[2]] }, profile.rifle, DEFAULT_CONDITIONS, [10])).toBe(true)
+  })
+})

@@ -284,7 +284,7 @@ function renderStageEditor(root: HTMLElement, matchId: string, n: string): void 
       <label class="field"><span>Targets (name and yards)</span>
         <input name="targets" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next"
           placeholder="T1 611, T2 639, T3 700" value="${escapeHtml(s0 ? targetsText(s0.targets) : '')}" /></label>
-      <p class="hint">Plain distances work too: <strong>611 639 700</strong> becomes T1, T2, T3.</p>
+      <p class="hint">Plain distances work too: <strong>611 639 700</strong> becomes T1, T2, T3. Uphill or downhill? Add the angle after the distance: <strong>T1 611 +8</strong> or <strong>T3 700 -5</strong>.</p>
       <ul class="target-preview" data-preview aria-live="polite"></ul>
       <ul class="errors" data-problems></ul>
       <label class="field"><span>Shot order (optional)</span>

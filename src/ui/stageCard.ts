@@ -1,6 +1,7 @@
 // The stage card: one stage's holds in the format shooters copy onto a wrist
 // coach. Shown three ways: on screen (huge text), printed on a 3x5 index card,
 // and as a picture to share or keep on the lock screen.
+import { dialSplit } from '../data/dialLimit.ts'
 import type { Stage } from '../data/match.ts'
 import { guessedText, type GuessableKey, type RifleData } from '../data/profiles.ts'
 import { soundLabel, soundZone } from '../ballistics/soundBarrier.ts'
@@ -20,7 +21,16 @@ export interface CardView {
   unitLabel: 'MIL' | 'MOA'
   modeLabel: 'DIAL' | 'HOLD'
   /** `sound` = "Below the speed of sound" etc., or '' when the hold is in reliable range. */
-  rows: { name: string; rangeYd: number; elev: string; winds: { mph: number; left: string; right: string }[]; sound: string }[]
+  rows: {
+    name: string
+    rangeYd: number
+    /** "611 yd" or "611 yd · 8° up" */
+    rangeText: string
+    /** "UP 4.1", or "30.0 max + 2.4" past the scope's travel (Dial mode) */
+    elev: string
+    winds: { mph: number; left: string; right: string }[]
+    sound: string
+  }[]
   order: string[]
   /** "Guessed: twist 1:8", or '' when the rifle's values are all confirmed. */
   guessed: string
@@ -42,6 +52,11 @@ export function cardViewOf(
     const dir = kind === 'elevation' ? elevWord(p.dir, mode) : p.dir
     return dir ? `${dir} ${p.value}` : p.value
   }
+  // Past the scope's travel (Dial mode): what to dial, then what to hold.
+  const elevText = (rad: number) => {
+    const split = mode === 'dial' ? dialSplit(rad, c.rifle, unit) : undefined
+    return split ? `${split.dial.toFixed(1)} max + ${split.hold.toFixed(1)}` : text(rad, 'elevation')
+  }
   return {
     stageName: stage.name,
     index,
@@ -53,7 +68,8 @@ export function cardViewOf(
     rows: c.rows.map((r) => ({
       name: r.name,
       rangeYd: r.rangeYd,
-      elev: text(r.elevationRad, 'elevation'),
+      rangeText: `${r.rangeYd} yd${r.angleDeg ? ` · ${Math.abs(r.angleDeg)}° ${r.angleDeg > 0 ? 'up' : 'down'}` : ''}`,
+      elev: elevText(r.elevationRad),
       winds: r.wind.map((w) => ({ mph: w.mph, left: text(w.fromLeftRad, 'windage'), right: text(w.fromRightRad, 'windage') })),
       sound: r.mach === undefined || r.muzzleMach === undefined ? '' : soundLabel(soundZone(r.mach, r.muzzleMach)),
     })),
@@ -87,7 +103,7 @@ export function stageCardHtml(v: CardView): string {
       ${v.rows
         .map(
           (r) => `<li class="stage-row">
-        <span class="stage-row-target"><strong>${escapeHtml(r.name)}</strong> ${r.rangeYd} yd</span>
+        <span class="stage-row-target"><strong>${escapeHtml(r.name)}</strong> ${r.rangeText}</span>
         <strong class="stage-row-elev tone-elev">${r.elev}</strong>
         ${r.winds.map((w) => `<span class="stage-row-wind tone-wind"><span>${w.mph} mph</span><strong>${w.left} · ${w.right}</strong></span>`).join('')}
         ${r.sound ? `<span class="stage-row-sound" data-row-sound>${escapeHtml(r.sound)} — less reliable</span>` : ''}
@@ -109,7 +125,7 @@ function printCardHtml(v: CardView): string {
     <table class="print-table">
       <thead><tr><th>Tgt</th><th>Yd</th><th>${v.modeLabel === 'DIAL' ? 'Elev' : 'Hold'} ${v.unitLabel}</th>${mphs.map((m) => `<th>${m} mph L · R</th>`).join('')}</tr></thead>
       <tbody>${v.rows
-        .map((r) => `<tr><td>${escapeHtml(r.name)}</td><td>${r.rangeYd}</td><td>${r.elev}</td>${r.winds.map((w) => `<td>${w.left} · ${w.right}</td>`).join('')}</tr>`)
+        .map((r) => `<tr><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.rangeText.replace(' yd', ''))}</td><td>${r.elev}</td>${r.winds.map((w) => `<td>${w.left} · ${w.right}</td>`).join('')}</tr>`)
         .join('')}</tbody>
     </table>
     ${soundLines(v)
@@ -174,8 +190,8 @@ export async function stageCardImage(v: CardView): Promise<Blob> {
     y += 120
     text(r.name, pad, y, 72, 900, color.text)
     const nameW = ctx.measureText(r.name).width
-    text(`${r.rangeYd} yd`, pad + nameW + 24, y, 52, 700, color.text)
-    text(r.elev, W - pad, y, 112, 900, color.elev, 'right')
+    text(r.rangeText, pad + nameW + 24, y, 52, 700, color.text)
+    text(r.elev, W - pad, y, r.elev.includes('max') ? 72 : 112, 900, color.elev, 'right')
     for (const w of r.winds) {
       y += windH
       text(`${w.mph} mph`, pad, y, 56, 800, color.wind)

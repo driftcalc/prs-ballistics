@@ -1,7 +1,7 @@
 // Turns what the shooter types for a stage into targets and a shot order.
 // Forgiving on purpose: "T1 611, T2 639", "T1:611 T2=639", "t1 611yd" and
 // plain "611 639 700" all work. Mistakes come back as plain-English problems.
-import { MAX_RANGE_YD, MIN_RANGE_YD } from '../data/shootControls.ts'
+import { MAX_ANGLE_DEG, MAX_RANGE_YD, MIN_RANGE_YD } from '../data/shootControls.ts'
 
 export interface StageTarget {
   /** Upper-case name, e.g. "T1". */
@@ -36,6 +36,17 @@ function asRange(token: string): number | undefined {
   return m ? Math.round(Number(m[1])) : undefined
 }
 
+/**
+ * An angle typed after a distance: needs a sign or a degree mark, so a plain
+ * number is always a distance. "+8" / "8°" = 8° uphill, "-5" / "−5°" = 5° downhill.
+ */
+function asAngle(token: string): number | undefined {
+  const m = /^([+\-−])?(\d+(?:\.\d+)?)(°|deg)?$/i.exec(token)
+  if (!m || (!m[1] && !m[3])) return undefined
+  const n = Number(m[2])
+  return m[1] === '-' || m[1] === '−' ? -n : n
+}
+
 export function parseTargets(text: string): ParsedTargets {
   const targets: StageTarget[] = []
   const problems: string[] = []
@@ -49,6 +60,10 @@ export function parseTargets(text: string): ParsedTargets {
 
   for (let i = 0; i < toks.length; i++) {
     const tok = toks[i]
+    if (asAngle(tok) !== undefined) {
+      problems.push(`The angle ${tok} needs a target and distance before it, e.g. "T1 611 ${tok}".`)
+      continue
+    }
     let name: string
     let range = asRange(tok)
     if (range === undefined) {
@@ -70,8 +85,16 @@ export function parseTargets(text: string): ParsedTargets {
       problems.push(`${name} at ${range} yd is out of range (${MIN_RANGE_YD}–${MAX_RANGE_YD} yd).`)
       continue
     }
+    // Optional angle right after the distance.
+    const angle = i + 1 < toks.length ? asAngle(toks[i + 1]) : undefined
+    if (angle !== undefined) i++
+    if (angle !== undefined && Math.abs(angle) > MAX_ANGLE_DEG) {
+      problems.push(`${name}'s angle ${Math.abs(angle)}° is steeper than ${MAX_ANGLE_DEG}°. Check it.`)
+      continue
+    }
     used.add(name)
-    targets.push({ name, rangeYd: range })
+    const rounded = angle === undefined ? 0 : Math.round(angle)
+    targets.push(rounded ? { name, rangeYd: range, angleDeg: rounded } : { name, rangeYd: range })
   }
   if (!toks.length) problems.push('Type at least one target, e.g. "T1 611, T2 639".')
   return { targets, problems }
@@ -94,5 +117,6 @@ export function parseOrder(text: string, targets: StageTarget[]): ParsedOrder {
   return { order, problems }
 }
 
-/** Writes targets back as text, e.g. "T1 611, T2 639". */
-export const targetsText = (targets: StageTarget[]) => targets.map((t) => `${t.name} ${t.rangeYd}`).join(', ')
+/** Writes targets back as text, e.g. "T1 611 +8, T2 639". */
+export const targetsText = (targets: StageTarget[]) =>
+  targets.map((t) => `${t.name} ${t.rangeYd}${t.angleDeg ? ` ${t.angleDeg > 0 ? '+' : '-'}${Math.abs(t.angleDeg)}` : ''}`).join(', ')
