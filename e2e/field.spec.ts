@@ -36,6 +36,23 @@ const waitText = (page: Page, sel: string, re: RegExp) =>
 /** Each state: how to get there, and whether its colours belong to one theme. */
 const STATES: { name: string; mixed?: boolean; open: (p: Page) => Promise<void> }[] = [
   { name: 'Shoot', open: async (p) => { await go(p, '#/shoot'); await waitText(p, '[data-readout="elev"] [data-part="num"]', /\d/) } },
+  {
+    name: 'Shoot · 10° uphill at 1000 yd, past the dial limit',
+    open: async (p) => {
+      // From here on the test rifle has a scope with 9 mil left above zero, so the
+      // later card and range card states show "max + hold" too.
+      await p.evaluate(() => {
+        const d = JSON.parse(localStorage.getItem('prs.data')!)
+        d.profiles[0].rifle = { ...d.profiles[0].rifle, scopeTravel: 9, scopeTravelUnit: 'mil' }
+        localStorage.setItem('prs.data', JSON.stringify(d))
+      })
+      await p.reload()
+      await go(p, '#/shoot')
+      for (let i = 0; i < 14; i++) await click(p, '[data-stepper="range"][data-dir="1"]')
+      for (let i = 0; i < 10; i++) await click(p, '[data-stepper="angle"][data-dir="1"]')
+      await waitText(p, '[data-dial-split]', /DIAL/)
+    },
+  },
   { name: 'Shoot · conditions sheet', open: async (p) => { await go(p, '#/shoot'); await click(p, '[data-action="conditions"]'); await wait(p) } },
   { name: 'Shoot · rifle sheet', open: async (p) => { await go(p, '#/shoot'); await click(p, '[data-action="pick-rifle"]'); await wait(p) } },
   {

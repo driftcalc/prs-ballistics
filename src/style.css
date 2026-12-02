@@ -1417,3 +1417,9 @@ body:has(main.field-screen) .appfoot {
   text-align: left;
   font-weight: 700;
 }
+
+/* A hold past the scope's travel stacks "max" over "+ hold" (right-aligned). */
+.stage-row-elev span {
+  display: block;
+  text-align: right;
+}

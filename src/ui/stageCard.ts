@@ -89,6 +89,12 @@ const orderText = (order: string[]) => (order.length ? `Order: ${order.join(' �
 /** "T3: below the speed of sound — less reliable", one per affected target (print). */
 const soundLines = (v: CardView) => v.rows.filter((r) => r.sound).map((r) => `${r.name}: ${r.sound.toLowerCase()} — less reliable`)
 
+/** "9.0 max + 11.2" on two lines (max, then + hold) so the big number never runs off a small phone. */
+const elevHtml = (elev: string) => {
+  const m = /^(.+ max) \+ (.+)$/.exec(elev)
+  return m ? `<span>${escapeHtml(m[1])}</span><span>+ ${escapeHtml(m[2])}</span>` : escapeHtml(elev)
+}
+
 /** On-screen card (huge text). */
 export function stageCardHtml(v: CardView): string {
   return `<article class="stage-card" aria-label="${escapeHtml(v.stageName)} card">
@@ -104,7 +110,7 @@ export function stageCardHtml(v: CardView): string {
         .map(
           (r) => `<li class="stage-row">
         <span class="stage-row-target"><strong>${escapeHtml(r.name)}</strong> ${r.rangeText}</span>
-        <strong class="stage-row-elev tone-elev">${r.elev}</strong>
+        <strong class="stage-row-elev tone-elev">${elevHtml(r.elev)}</strong>
         ${r.winds.map((w) => `<span class="stage-row-wind tone-wind"><span>${w.mph} mph</span><strong>${w.left} · ${w.right}</strong></span>`).join('')}
         ${r.sound ? `<span class="stage-row-sound" data-row-sound>${escapeHtml(r.sound)} — less reliable</span>` : ''}
       </li>`,

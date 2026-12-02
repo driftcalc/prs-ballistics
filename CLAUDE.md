@@ -215,7 +215,18 @@ flat, high contrast. **No camo, no skulls, no gradients, no shadows, no decorati
   Shoot, as divider lines in the range card, and per target on stage cards (screen,
   print, picture). Holds themselves never change. Card rows store mach (data version
   10); older cards count as out of date ("New in this version: speed-of-sound notes").
-  Scope elevation travel isn't collected yet, so there's no dial-limit warning (owner: later).
+- **Uphill/downhill angle** (data version 11): `angleDeg` (+ up, − down, ±45°) on
+  Shoot (`shoot.angleDeg`), logged shots (`wind.angleDeg`) and stage targets
+  (`T1 611 +8` — an angle needs a sign or °, so plain numbers stay distances).
+  The engine passes it to the library as its look angle (`ShotInput.lookAngle`):
+  the rifle is zeroed flat, then the target is read at the rangefinder's
+  line-of-sight distance with the library's own slant-distance lookup. 0° is
+  byte-for-byte the old flat path. No cosine or other angle maths by hand.
+  Cards solve each angle separately; the range card is flat ground only.
+- **Scope dial limit** (`src/data/dialLimit.ts`): `scopeTravel` + `scopeTravelUnit`
+  on rifles = elevation left above the zero. Past it, in Dial mode, Shoot shows
+  "DIAL x (max) + HOLD y OVER" and cards / range card "x max + y" (stacked on two
+  lines so it fits small phones). Plain subtraction, not ballistics.
 
 ## Accuracy reference tests
 
