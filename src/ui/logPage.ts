@@ -7,6 +7,7 @@ import { parseMil } from '../accuracy/compare.ts'
 import { openSheet, segmented, setSelected, showUndoToast, emptyState } from '../design/components.ts'
 import { predict, type DopeEntry, type Prediction } from '../data/log.ts'
 import { newId, type Conditions, type RifleData, type WindInputs } from '../data/profiles.ts'
+import { angleLabel } from '../data/shootControls.ts'
 import { currentProfile, getData, updateData, type AppData } from '../data/store.ts'
 import { analyseTruing, truingPoints } from '../truing/truing.ts'
 import { escapeHtml } from './format.ts'
@@ -162,6 +163,8 @@ function renderEntryForm(root: HTMLElement, existing?: DopeEntry): void {
     <section class="card stack">
       <h2 class="card-title">${existing ? 'Logged shot' : 'Log this shot'} — ${escapeHtml(name)}</h2>
       <p>${conditions.temperatureF}°F · ${air} · ${conditions.humidityPct}% RH · wind ${wind.windSpeedMph} mph from ${wind.windClock} o'clock${
+        wind.angleDeg ? ` · ${angleLabel(wind.angleDeg)}` : ''
+      }${
         existing ? ` · ${dayTitle(dayKey(existing.createdAt))} ${timeOf(existing.createdAt)}` : ''
       }</p>
       <label class="field"><span>Range (yd)</span>

@@ -4,6 +4,7 @@
 import { openSheet, segmented, setSelected, showUndoToast, stepper } from '../design/components.ts'
 import { predict, type DopeEntry, type Prediction } from '../data/log.ts'
 import { newId } from '../data/profiles.ts'
+import { angleLabel } from '../data/shootControls.ts'
 import { currentProfile, getData, updateData } from '../data/store.ts'
 import { milToRadians, moaToRadians, radiansToMil, radiansToMoa } from '../units/index.ts'
 import { conditionsSummary } from './conditionsSheet.ts'
@@ -35,7 +36,8 @@ export function openLogShotSheet(): void {
   const u = unit === 'mil' ? 'MIL' : 'MOA'
   const rangeYd = d.shoot.rangeYd
   const conditions = { ...d.conditions }
-  const wind = { windSpeedMph: d.shoot.windSpeedMph, windClock: d.shoot.windClock }
+  // Wind and the uphill/downhill angle, exactly as Shoot used them.
+  const wind = { windSpeedMph: d.shoot.windSpeedMph, windClock: d.shoot.windClock, angleDeg: d.shoot.angleDeg || undefined }
 
   let predicted: Prediction | undefined
   let elev = 0 // in the shooter's unit, up = +
@@ -46,7 +48,7 @@ export function openLogShotSheet(): void {
     title: `Log shot · ${rangeYd} yd`,
     field: true,
     content: `
-      <p class="log-sheet-meta">${escapeHtml(profile.name)} · ${escapeHtml(conditionsSummary(conditions))} · wind ${wind.windSpeedMph} mph from ${wind.windClock} o'clock</p>
+      <p class="log-sheet-meta">${escapeHtml(profile.name)} · ${escapeHtml(conditionsSummary(conditions))} · wind ${wind.windSpeedMph} mph from ${wind.windClock} o'clock${wind.angleDeg ? ` · ${angleLabel(wind.angleDeg)}` : ''}</p>
       <p class="log-sheet-predicted" data-predicted>Working out the prediction…</p>
       <section class="control" aria-label="Elevation used">
         <h3 class="control-label tone-elev">Elevation used (${u})</h3>

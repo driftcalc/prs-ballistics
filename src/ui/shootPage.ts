@@ -5,7 +5,8 @@ import { BallisticsError, getEngine } from '../ballistics/index.ts'
 import { soundNote, soundZone } from '../ballistics/soundBarrier.ts'
 import { chipRow, clockDial, openSheet, readout, readoutPair, segmented, setClock, setReadout, setSelected, stepper } from '../design/components.ts'
 import { combine, guessNote, type RifleData } from '../data/profiles.ts'
-import { RANGE_STEPS_YD, MAX_RANGE_YD, MIN_RANGE_YD, stepRange, stepWindSpeed } from '../data/shootControls.ts'
+import { dialSplit } from '../data/dialLimit.ts'
+import { angleLabel, RANGE_STEPS_YD, MAX_RANGE_YD, MIN_RANGE_YD, stepAngle, stepRange, stepWindSpeed } from '../data/shootControls.ts'
 import { currentProfile, getData, updateData } from '../data/store.ts'
 import { toShotInput } from '../shotInputs.ts'
 import { radiansToMil, radiansToMoa, yardsToMeters } from '../units/index.ts'
@@ -51,13 +52,14 @@ export function renderShootPage(root: HTMLElement): void {
       <button class="btn info-btn" type="button" data-action="conditions" aria-haspopup="dialog" aria-label="Edit conditions">
         <span data-conditions></span>${icon('next')}</button>
     </div>
-    <p class="shoot-range"><span data-range-big>${d.shoot.rangeYd}</span> <span class="shoot-range-unit">yd</span></p>
+    <p class="shoot-range"><span data-range-big>${d.shoot.rangeYd}</span> <span class="shoot-range-unit">yd</span><span class="shoot-range-unit" data-range-angle></span></p>
     ${readoutPair(
       readout({ id: 'elev', label: 'Elev', unit: unitLabel, tone: 'elev' }),
       readout({ id: 'wind', label: 'Wind · hold', unit: unitLabel, tone: 'wind' }),
     )}
     <div class="shot-notes">
       <p data-sub>Loading the ballistics engine…</p>
+      <p class="dial-split tone-elev" data-dial-split hidden></p>
       <p class="sound-note" data-sound-note></p>
       <p data-breakdown></p>
       <p data-mv-note hidden><a href="#/log">MV estimated from factory data — log confirmed hits to true it</a></p>
@@ -70,6 +72,12 @@ export function renderShootPage(root: HTMLElement): void {
       ${stepper({ name: 'range', label: 'Range', value: String(d.shoot.rangeYd), unit: 'yd', input: true })}
       <p class="field-error" data-range-error hidden role="alert">Range must be ${MIN_RANGE_YD}–${MAX_RANGE_YD} yd — still showing <span data-range-shown></span> yd.</p>
       ${chipRow({ name: 'step', label: 'Range step', selected: String(d.shoot.rangeStepYd), options: RANGE_STEPS_YD.map((s) => ({ value: String(s), label: `±${s}` })) })}
+    </section>
+
+    <section class="control" aria-label="Shot angle">
+      <h2 class="control-label">Angle · <span data-angle-words></span></h2>
+      ${stepper({ name: 'angle', label: 'Shot angle', value: '0°', minusLabel: 'One degree more downhill', plusLabel: 'One degree more uphill' })}
+      <p class="angle-note" data-angle-note hidden>Range is the rangefinder's line-of-sight distance. If your rangefinder already corrects for angle (ARC / ACT mode), set this back to Flat.</p>
     </section>
 
     <section class="control" aria-label="Wind">
@@ -106,6 +114,11 @@ export function renderShootPage(root: HTMLElement): void {
     $('[data-stepper-value="wind"]').textContent = String(shoot.windSpeedMph)
     $('[data-range-big]').textContent = String(shoot.rangeYd)
     setClock(root, shoot.windClock)
+    const angle = Math.round(shoot.angleDeg ?? 0)
+    $('[data-stepper-value="angle"]').textContent = `${angle > 0 ? '+' : angle < 0 ? '−' : ''}${Math.abs(angle)}°`
+    $('[data-angle-words]').textContent = angleLabel(angle)
+    $('[data-range-angle]').textContent = angle ? ` · ${Math.abs(angle)}° ${angle > 0 ? 'up' : 'down'}` : ''
+    $('[data-angle-note]').hidden = angle === 0
     const unit = settings.angleUnit === 'mil' ? 'MIL' : 'MOA'
     // Dial = turret values, Hold = reticle holds. Same numbers; wind is always a hold.
     setReadout(root, 'elev', { unit, label: settings.holdMode === 'hold' ? 'Elev · hold' : 'Elev · dial' })
@@ -136,6 +149,10 @@ export function renderShootPage(root: HTMLElement): void {
       // In Hold mode elevation reads as a reticle hold: OVER / UNDER instead of UP / DN.
       const elevDir = elevWord(elev.dir, d.settings.holdMode)
       setReadout(root, 'elev', { dir: elevDir, value: elev.value })
+      const split = d.settings.holdMode === 'dial' ? dialSplit(s.elevation, p.rifle, unit) : undefined
+      const splitBox = $('[data-dial-split]')
+      splitBox.hidden = !split
+      splitBox.textContent = split ? `DIAL ${split.dial.toFixed(1)} (max) + HOLD ${split.hold.toFixed(1)} OVER` : ''
       setReadout(root, 'wind', { dir: wind.dir, value: wind.value })
       $('[data-sub]').textContent = `${velocityText(s.velocity)} · ${timeText(s.timeOfFlight)} · ${d.shoot.rangeYd} yd`
       // Same numbers, plus a plain warning where the drag model is least reliable.
@@ -143,6 +160,7 @@ export function renderShootPage(root: HTMLElement): void {
     } catch (e) {
       if (run !== latest) return
       $('[data-sound-note]').textContent = ''
+      $('[data-dial-split]').hidden = true
       setReadout(root, 'elev', { dir: '', value: '–' })
       setReadout(root, 'wind', { dir: '', value: '–' })
       $('[data-sub]').textContent = e instanceof BallisticsError ? e.message : 'Could not calculate this shot.'
@@ -164,6 +182,8 @@ export function renderShootPage(root: HTMLElement): void {
         return change((d) => void (d.shoot.rangeYd = stepRange(d.shoot.rangeYd, d.shoot.rangeStepYd, dir)))
       case 'wind':
         return change((d) => void (d.shoot.windSpeedMph = stepWindSpeed(d.shoot.windSpeedMph, dir)))
+      case 'angle':
+        return change((d) => void (d.shoot.angleDeg = stepAngle(d.shoot.angleDeg ?? 0, dir)))
     }
     if (btn.dataset.clock) return change((d) => void (d.shoot.windClock = Number(btn.dataset.clock)))
     const mode = btn.dataset.segment === 'mode' ? btn.dataset.value : undefined

@@ -1400,3 +1400,13 @@ body:has(main.field-screen) .appfoot {
 .sheet-footer .btn {
   width: 100%;
 }
+
+/* Shoot: past the scope's travel, what to dial and what to hold (big and plain). */
+.dial-split {
+  font-size: var(--fs-title);
+  font-weight: 900;
+}
+
+.angle-note {
+  font-weight: 600;
+}
