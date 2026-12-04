@@ -42,6 +42,11 @@ describe('density-altitude card', () => {
     }
   })
 
+  it('very cold, thick air (DA below sea level) still has numbers', async () => {
+    const da = await computeDaCard(profile, [-4000, -2000], 100, 1000)
+    expect(da.cells.every((row) => row.every((c) => c !== undefined))).toBe(true)
+  })
+
   it('cells the bullet does not reach stay empty, never guessed', async () => {
     const slow: RifleProfile = { ...profile, rifle: { ...profile.rifle, muzzleVelocityFps: 1050, bc: 0.05, dragModel: 'G1', bulletWeightGr: 40 } }
     const da = await computeDaCard(slow, [0, 8000], 100, 3000)

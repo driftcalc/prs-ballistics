@@ -30,14 +30,19 @@ export function daColumns(todayFt: number | undefined, stepFt: number, count: nu
   return Array.from({ length: count }, (_, i) => first + i * stepFt)
 }
 
-/** The weather of the library's standard air at this density altitude (dry). */
+/**
+ * The weather of the library's standard air at this density altitude (dry), given as
+ * its temperature and pressure: the same air thickness and speed of sound. (Given as
+ * an altitude instead, the library can't fire below about −1,400 ft, its lowest
+ * altitude, though a cold day at sea level can have a DA lower than that.)
+ */
 export async function standardConditions(daFt: number): Promise<Conditions> {
   const s = await (await getEngine()).standardAir(feetToMeters(daFt))
   return {
     temperatureF: kelvinToFahrenheit(s.temperature),
-    atmosphereMode: 'altitude',
-    altitudeFt: daFt,
+    atmosphereMode: 'pressure',
     stationPressureInHg: paToInHg(s.stationPressure),
+    altitudeFt: 0,
     humidityPct: 0,
   }
 }

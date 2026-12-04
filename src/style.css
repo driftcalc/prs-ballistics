@@ -1424,3 +1424,27 @@ body:has(main.field-screen) .appfoot {
   display: block;
   text-align: right;
 }
+
+/* ---------- Range card · density-altitude view ---------- */
+/* Every column is an elevation, so all the same size (smaller than the Today card's
+   single elevation column so five fit a 375px phone). */
+.da-table td,
+.da-table td:nth-child(2) {
+  font-size: var(--fs-title);
+  font-weight: 900;
+}
+
+.da-table td span {
+  font-size: var(--fs-field);
+}
+
+/* Today's column: heading in the accent colour, a line down each side. */
+.da-table th.da-today {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.da-table td.da-today {
+  border-left: var(--line-w) solid var(--accent);
+  border-right: var(--line-w) solid var(--accent);
+}
