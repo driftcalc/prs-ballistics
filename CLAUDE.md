@@ -223,6 +223,14 @@ flat, high contrast. **No camo, no skulls, no gradients, no shadows, no decorati
   line-of-sight distance with the library's own slant-distance lookup. 0° is
   byte-for-byte the old flat path. No cosine or other angle maths by hand.
   Cards solve each angle separately; the range card is flat ground only.
+- **Density-altitude card** (data version 12, `src/match/daCard.ts`): the range card's Today | DA
+  switch (`settings.rangeCard.view`, `daStepFt` 1,000/2,000 ft). Elevation only, calm, flat; one
+  column per DA: 4 on screen under 420px wide, 5 above, 7 in print, around today's DA. Each column
+  is the library's standard (ICAO) air at that altitude (`engine.standardAir`), given as its
+  temperature + pressure (as an altitude the library can't fire below about −1,400 ft). Today's DA
+  is a halving search over the library's own `densityRatio` (`src/ballistics/densityAltitude.ts`),
+  never a DA formula. Past the scope's travel a cell shows "+hold" with the max said once in a key;
+  "*" = below the speed of sound. Today's column: accent heading on screen, underlined in print.
 - **Scope dial limit** (`src/data/dialLimit.ts`): `scopeTravel` + `scopeTravelUnit`
   on rifles = elevation left above the zero. Past it, in Dial mode, Shoot shows
   "DIAL x (max) + HOLD y OVER" and cards / range card "x max + y" (stacked on two

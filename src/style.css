@@ -1314,6 +1314,18 @@ body:has(main.field-screen) .appfoot {
     display: inline;
   }
 
+  /* Printers often leave out filled backgrounds, so today's DA column is underlined instead. */
+  .print-range .da-table td:nth-child(2),
+  .print-range .da-table tbody th {
+    font-size: var(--fs-body);
+  }
+
+  .print-range .da-table th.da-today {
+    background: none;
+    color: var(--text);
+    text-decoration: underline;
+  }
+
   .print-range .range-table td span + span::before {
     content: ' · ';
   }
