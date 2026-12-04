@@ -8,7 +8,7 @@ import type { CardRow } from '../data/match.ts'
 import type { Conditions, RifleProfile } from '../data/profiles.ts'
 import { DEFAULT_INPUTS, toShotInput } from '../shotInputs.ts'
 import { feetToMeters, kelvinToFahrenheit, metersToFeet, paToInHg } from '../units/index.ts'
-import { computeRangeCard, rangeCardDistances } from './rangeCard.ts'
+import { computeRangeCard, rangeCardDistances, type RangeCard } from './rangeCard.ts'
 
 export const DA_STEPS_FT = [1000, 2000] as const
 export type DaStepFt = (typeof DA_STEPS_FT)[number]
@@ -52,7 +52,7 @@ export interface DaCard {
 /** Works out every column (calm air, flat ground). Unreachable cells stay empty, never guessed. */
 export async function computeDaCard(profile: RifleProfile, columnsFt: number[], stepYd: number, maxYd: number): Promise<DaCard> {
   const distancesYd = rangeCardDistances(stepYd, maxYd)
-  const columns = []
+  const columns: RangeCard[] = []
   for (const ft of columnsFt) columns.push(await computeRangeCard(profile, await standardConditions(ft), [], stepYd, maxYd))
   const cells = distancesYd.map((yd) => columns.map((c) => c.rows.find((r) => r.rangeYd === yd)))
   return { columnsFt, distancesYd, cells }
