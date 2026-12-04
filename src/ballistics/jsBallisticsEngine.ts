@@ -19,12 +19,22 @@ import {
   Weapon,
   Wind,
 } from 'js-ballistics'
-import { BallisticsError, type BallisticsEngine, type RangeSolution, type ShotInput } from './engine.ts'
+import { BallisticsError, type AirInput, type BallisticsEngine, type RangeSolution, type ShotInput } from './engine.ts'
 
 // Ranges closer than this to the requested one count as "reached".
 const RANGE_MATCH_M = 0.01
 /** The library's own key for "distance along the line of sight" in HitResult.getAt (feet). */
 const SLANT_DISTANCE = 9
+
+function atmoOf(input: AirInput): Atmo {
+  return new Atmo({
+    altitude: UNew.Meter(input.altitude ?? 0),
+    // Library has no pascal unit; hPa = Pa / 100. Undefined = standard pressure at altitude.
+    pressure: input.stationPressure === undefined ? undefined : UNew.hPa(input.stationPressure / 100),
+    temperature: UNew.Kelvin(input.temperature),
+    humidity: input.humidity,
+  })
+}
 
 function buildShot(input: ShotInput): Shot {
   const dm = new DragModel({
@@ -39,13 +49,7 @@ function buildShot(input: ShotInput): Shot {
     sightHeight: UNew.Meter(input.sightHeight),
     twist: UNew.Meter(input.twistRate ?? 0),
   })
-  const atmo = new Atmo({
-    altitude: UNew.Meter(input.altitude ?? 0),
-    // Library has no pascal unit; hPa = Pa / 100. Undefined = standard pressure at altitude.
-    pressure: input.stationPressure === undefined ? undefined : UNew.hPa(input.stationPressure / 100),
-    temperature: UNew.Kelvin(input.temperature),
-    humidity: input.humidity,
-  })
+  const atmo = atmoOf(input)
   // Library wind angle: 0 = from behind the shooter, 90 deg = from the left.
   // Ours: 0 = from straight ahead, clockwise. The two differ by half a turn.
   const winds =
@@ -60,6 +64,15 @@ export function createJsBallisticsEngine(): BallisticsEngine {
 
   return {
     name: 'js-ballistics',
+
+    async standardAir(altitude: number) {
+      const a = Atmo.icao({ altitude: UNew.Meter(altitude) })
+      return { temperature: a.temperature.In(Unit.Kelvin), stationPressure: a.pressure.In(Unit.hPa) * 100 }
+    },
+
+    async densityRatio(air: AirInput) {
+      return atmoOf(air).densityRatio
+    },
 
     async solve(input: ShotInput, ranges: number[]): Promise<RangeSolution[]> {
       const shot = buildShot(input)

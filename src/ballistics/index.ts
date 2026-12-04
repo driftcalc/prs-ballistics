@@ -4,7 +4,7 @@
 // is needed, as a separate file, so the app opens fast.
 import type { BallisticsEngine } from './engine.ts'
 
-export type { BallisticsEngine, DragModelName, RangeSolution, ShotInput } from './engine.ts'
+export type { AirInput, BallisticsEngine, DragModelName, RangeSolution, ShotInput, StandardAir } from './engine.ts'
 export { BallisticsError } from './engine.ts'
 
 let engine: Promise<BallisticsEngine> | undefined

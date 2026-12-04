@@ -73,6 +73,23 @@ export interface BallisticsEngine {
   readonly name: string
   /** Calculate the solution at each requested distance (m). */
   solve(input: ShotInput, ranges: number[]): Promise<RangeSolution[]>
+  /**
+   * The library's standard (ICAO) air at this altitude (m): temperature (K) and
+   * station pressure (Pa). Its density altitude is, by definition, that altitude.
+   */
+  standardAir(altitude: number): Promise<StandardAir>
+  /** The library's air density for these conditions, as a fraction of standard sea-level air. */
+  densityRatio(air: AirInput): Promise<number>
+}
+
+/** The weather part of a ShotInput. */
+export type AirInput = Pick<ShotInput, 'temperature' | 'stationPressure' | 'altitude' | 'humidity'>
+
+export interface StandardAir {
+  /** K */
+  temperature: number
+  /** Pa */
+  stationPressure: number
 }
 
 /** Thrown when the input can't be calculated (e.g. target beyond the bullet's reach). */
