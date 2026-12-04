@@ -10,7 +10,7 @@ import { dialSplit } from '../data/dialLimit.ts'
 import { guessedText, guessNote, type RifleData, type RifleProfile } from '../data/profiles.ts'
 import { currentProfile, getData, RANGE_CARD_MAX_YD, RANGE_CARD_MIN_YD, updateData } from '../data/store.ts'
 import { computeRangeCard, type RangeCard } from '../match/rangeCard.ts'
-import { computeDaCard, DA_COLUMNS_PRINT, DA_COLUMNS_SCREEN, daColumns, todayDensityAltitudeFt, type DaCard } from '../match/daCard.ts'
+import { computeDaCard, DA_COLUMNS_PRINT, DA_COLUMNS_SCREEN, DA_COLUMNS_SMALL, daColumns, todayDensityAltitudeFt, type DaCard } from '../match/daCard.ts'
 import { conditionsSummary, openConditionsSheet } from './conditionsSheet.ts'
 import { elevWord, escapeHtml, holdParts } from './format.ts'
 import { printArea } from './print.ts'
@@ -62,7 +62,7 @@ const kft = (ft: number) => (ft === 0 ? '0' : `${ft < 0 ? '−' : ''}${Math.abs(
 const ftText = (ft: number) => `${(Math.round(ft / 10) * 10 || 0).toLocaleString('en-US')} ft`
 
 /** The DA table: one elevation column per density altitude, today's column marked. */
-export function daTableHtml(card: DaCard, unit: Unit, mode: 'dial' | 'hold', todayFt: number | undefined, rifle?: RifleData): string {
+export function daTableHtml(card: DaCard, unit: Unit, mode: 'dial' | 'hold', todayFt: number | undefined, rifle?: Pick<RifleData, 'scopeTravel' | 'scopeTravelUnit'>): string {
   const step = card.columnsFt.length > 1 ? card.columnsFt[1] - card.columnsFt[0] : 1000
   const todayCol = todayFt === undefined ? -1 : card.columnsFt.indexOf(Math.round(todayFt / step) * step)
   const mark = (i: number) => (i === todayCol ? ' class="da-today" data-da-today' : '')
@@ -70,17 +70,20 @@ export function daTableHtml(card: DaCard, unit: Unit, mode: 'dial' | 'hold', tod
     if (!c) return `<td${mark(i)}>—</td>`
     const below = c.mach !== undefined && c.muzzleMach !== undefined && soundZone(c.mach, c.muzzleMach) === 'below' ? '*' : ''
     const split = mode === 'dial' && rifle ? dialSplit(c.elevationRad, rifle, unit) : undefined
-    if (split) return `<td${mark(i)}><span>${split.dial.toFixed(1)} max</span><span>+ ${split.hold.toFixed(1)}${below}</span></td>`
+    // Past the scope's travel: the max is the same in every cell, so it is said once in the key below.
+    if (split) return `<td${mark(i)} data-past-travel>+${split.hold.toFixed(1)}${below}</td>`
     const p = holdParts(c.elevationRad, unit, 'elevation')
     return `<td${mark(i)}>${p.dir === 'DN' ? '−' : ''}${p.value}${below}</td>`
   }
   const anyBelow = card.cells.some((row) => row.some((c) => c?.mach !== undefined && c.muzzleMach !== undefined && soundZone(c.mach, c.muzzleMach) === 'below'))
   const word = mode === 'dial' ? 'Elevation up' : 'Hold over'
+  const travel = mode === 'dial' && rifle ? card.cells.flat().map((c) => c && dialSplit(c.elevationRad, rifle, unit)).find((x) => x) : undefined
   return `<table class="range-table da-table">
       <caption class="range-caption">${word}, ${unit === 'mil' ? 'MIL' : 'MOA'}, by density altitude (ft). Calm air, flat ground. − = down.</caption>
       <thead><tr><th scope="col">Yd</th>${card.columnsFt.map((ft, i) => `<th scope="col"${mark(i)}>${kft(ft)}</th>`).join('')}</tr></thead>
       <tbody>${card.distancesYd.map((yd, r) => `<tr><th scope="row">${yd}</th>${card.cells[r].map(cell).join('')}</tr>`).join('')}</tbody>
     </table>
+    ${travel ? `<p class="range-note" data-travel-key>+ = past your scope's travel: dial the full ${travel.dial.toFixed(1)} ${unit === 'mil' ? 'MIL' : 'MOA'}, then hold the number shown over.</p>` : ''}
     ${anyBelow ? '<p class="range-note">* Below the speed of sound: holds less reliable.</p>' : ''}`
 }
 
@@ -163,7 +166,7 @@ export function renderRangeCardPage(root: HTMLElement, param?: string): void {
       if (da) {
         root.querySelector<HTMLButtonElement>('[data-action="print"]')!.disabled = true
         const todayFt = await todayDensityAltitudeFt(d.conditions)
-        const card = await computeDaCard(p, daColumns(todayFt, daStepFt, DA_COLUMNS_SCREEN), stepYd, maxYd)
+        const card = await computeDaCard(p, daColumns(todayFt, daStepFt, matchMedia('(min-width: 420px)').matches ? DA_COLUMNS_SCREEN : DA_COLUMNS_SMALL), stepYd, maxYd)
         if (run !== latest) return
         shownDa = { todayFt, stepFt: daStepFt }
         box.innerHTML = guessedNoteHtml(p) + todayDaHtml(todayFt) + daTableHtml(card, d.settings.angleUnit, d.settings.holdMode, todayFt, p.rifle) + daNotes(card)

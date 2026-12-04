@@ -12,7 +12,8 @@ import { computeRangeCard, rangeCardDistances, type RangeCard } from './rangeCar
 
 export const DA_STEPS_FT = [1000, 2000] as const
 export type DaStepFt = (typeof DA_STEPS_FT)[number]
-/** Columns on screen (fits a 375px phone) and in print. */
+/** Columns on screen: 4 on a small phone (375px), 5 from 420px wide; 7 in print. */
+export const DA_COLUMNS_SMALL = 4
 export const DA_COLUMNS_SCREEN = 5
 export const DA_COLUMNS_PRINT = 7
 
@@ -23,10 +24,13 @@ export async function todayDensityAltitudeFt(conditions: Conditions): Promise<nu
   return m === undefined ? undefined : metersToFeet(m)
 }
 
-/** `count` columns `stepFt` apart, centred on today's DA rounded to the step (0 ft when unknown). */
+/**
+ * `count` columns `stepFt` apart around today's DA rounded to the step (0 ft when unknown).
+ * With an even count the extra column is on the higher side (days usually warm up).
+ */
 export function daColumns(todayFt: number | undefined, stepFt: number, count: number): number[] {
   const centre = Math.round((todayFt ?? 0) / stepFt) * stepFt
-  const first = centre - Math.floor(count / 2) * stepFt
+  const first = centre - Math.floor((count - 1) / 2) * stepFt
   return Array.from({ length: count }, (_, i) => first + i * stepFt)
 }
 

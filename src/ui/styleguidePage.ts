@@ -4,6 +4,9 @@
 import { card, chipRow, clockDial, emptyState, openSheet, readout, readoutPair, segmented, setClock, setSelected, showUndoToast, stepper, tabBar } from '../design/components.ts'
 import { icon, ICON_NAMES } from '../design/icons.ts'
 import { stageCardHtml, type CardView } from './stageCard.ts'
+import { daTableHtml } from './rangeCardPage.ts'
+import type { DaCard } from '../match/daCard.ts'
+import { milToRadians } from '../units/index.ts'
 import { TABS } from './tabs.ts'
 
 /** Made-up holds, just to show the stage card layout. */
@@ -28,6 +31,18 @@ const SAMPLE_CARD: CardView = {
   ],
   order: ['T1', 'PLATE', 'T1'],
   guessed: 'Guessed: twist 1:8',
+}
+
+/** Made-up DA card: 3 rows, 5 columns, today in the middle, the far row past the speed of sound and the scope's travel. */
+const cell = (rangeYd: number, mil: number, mach: number) => ({ name: String(rangeYd), rangeYd, elevationRad: milToRadians(mil), wind: [], mach, muzzleMach: 2.4 })
+const SAMPLE_DA: DaCard = {
+  columnsFt: [2000, 3000, 4000, 5000, 6000],
+  distancesYd: [300, 600, 1200],
+  cells: [
+    [cell(300, 1.2, 2), cell(300, 1.2, 2), cell(300, 1.1, 2), cell(300, 1.1, 2), cell(300, 1.1, 2)],
+    [cell(600, 3.9, 1.5), cell(600, 3.8, 1.5), cell(600, 3.8, 1.5), cell(600, 3.7, 1.5), cell(600, 3.7, 1.5)],
+    [cell(1200, 12.4, 0.95), cell(1200, 12.2, 0.96), cell(1200, 12.0, 0.97), undefined, cell(1200, 11.6, 1.02)],
+  ],
 }
 
 const THEMES = [
@@ -65,6 +80,9 @@ function panel(theme: string, title: string): string {
 
     <h3>Stage card</h3>
     ${stageCardHtml(SAMPLE_CARD)}
+
+    <h3>Range card · density altitude</h3>
+    ${daTableHtml(SAMPLE_DA, 'mil', 'dial', 3900, { scopeTravel: 12, scopeTravelUnit: 'mil' })}
 
     <h3>Icons</h3>
     <ul class="sg-icons">${ICON_NAMES.map((n) => `<li>${icon(n)}<span>${n}</span></li>`).join('')}</ul>

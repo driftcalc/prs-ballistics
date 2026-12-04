@@ -93,6 +93,15 @@ const STATES: { name: string; mixed?: boolean; open: (p: Page) => Promise<void> 
   { name: 'Stage card 1', open: async (p) => { await go(p, '#/match/m1/card/1'); await p.waitForSelector('.stage-card', { timeout: 15_000 }) } },
   { name: 'Stage card 2', open: async (p) => { await go(p, '#/match/m1/card/2'); await p.waitForSelector('.stage-card', { timeout: 15_000 }) } },
   { name: 'Range card', open: async (p) => { await go(p, '#/card/r1'); await p.waitForSelector('.range-table', { timeout: 15_000 }) } },
+  {
+    // Out to 1600 yd with 9 mil of scope travel: 'max + hold' cells, '*' past the speed of sound.
+    name: 'Range card · density altitude',
+    open: async (p) => {
+      await go(p, '#/card/r1')
+      await click(p, '[data-segment="rcview"][data-value="da"]')
+      await p.waitForSelector('.da-table', { timeout: 30_000 })
+    },
+  },
   { name: 'Log', open: async (p) => { await go(p, '#/log'); await waitText(p, '[data-truing-status]', /^(?!Checking)/) } },
   { name: 'Log entry', open: async (p) => { await go(p, '#/log/l1'); await waitText(p, '[data-predicted]', /predicts/) } },
   { name: 'Truing 1 · pick', open: (p) => go(p, '#/log/true') },

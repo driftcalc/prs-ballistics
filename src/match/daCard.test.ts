@@ -14,6 +14,7 @@ describe('density-altitude card', () => {
     expect(daColumns(3840, 2000, 5)).toEqual([0, 2000, 4000, 6000, 8000])
     expect(daColumns(undefined, 1000, 5)).toEqual([-2000, -1000, 0, 1000, 2000])
     expect(daColumns(-700, 1000, 7)).toEqual([-4000, -3000, -2000, -1000, 0, 1000, 2000])
+    expect(daColumns(3840, 1000, 4)).toEqual([3000, 4000, 5000, 6000])
   })
 
   it('standard sea-level weather is 0 ft DA, and the 0 ft column equals the normal range card', async () => {
