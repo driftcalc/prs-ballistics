@@ -58,10 +58,20 @@ export function auditInPage(o: AuditOptions): Finding[] {
   // Spacing and overlap: only between targets a finger can actually reach right
   // now (fully on screen and on top — not hidden under a sheet or scrolled under
   // the tab bar). Scroll through the page (or the open sheet) so every part is seen.
+  // Pinned bars (fixed or sticky) an element sits in. Inside an open sheet, the sheet
+  // itself is what scrolls (it floats over the page, so everything in it has a fixed
+  // ancestor); what counts there is what is pinned within the sheet, like its Save strip.
+  const stuck = (el: Element) => {
+    const stop = el.closest('.sheet')
+    const bars: Element[] = []
+    for (let e: Element | null = el; e && e !== stop; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) bars.push(e)
+    return bars
+  }
+  // The bar is measured at the same scroll position as the buttons.
   const reachable = () =>
     targets
       .filter((el) => !isInline(el))
-      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .map((el) => ({ el, r: el.getBoundingClientRect(), pin: stuck(el).at(-1)?.getBoundingClientRect() }))
       .filter(({ el, r }) => {
         if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > vw) return false
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
@@ -73,27 +83,24 @@ export function auditInPage(o: AuditOptions): Finding[] {
     return { top: scrollY, height: html.scrollHeight, view: innerHeight, to: (y) => scrollTo(0, y) }
   })()
   const seen = new Set<string>()
-  const pairs: { a: Element; b: Element; ra: DOMRect; rb: DOMRect }[] = []
+  type Box = { el: Element; r: DOMRect; pin?: DOMRect }
+  const pairs: { a: Box; b: Box }[] = []
   for (let y = 0; ; y += Math.max(100, Math.floor(scroller.view / 2))) {
     scroller.to(y)
     const boxes = reachable()
     for (let i = 0; i < boxes.length; i++)
-      for (let j = i + 1; j < boxes.length; j++) pairs.push({ a: boxes[i].el, b: boxes[j].el, ra: boxes[i].r, rb: boxes[j].r })
+      for (let j = i + 1; j < boxes.length; j++) pairs.push({ a: { ...boxes[i] }, b: { ...boxes[j] } })
     if (y + scroller.view >= scroller.height) break
   }
   scroller.to(scroller.top)
-  const boxes = [] as { el: Element; r: DOMRect }[]
+  // Every scroll position counts; each problem is reported once.
   for (const p of pairs) {
-    const key = `${name(p.a)}|${name(p.b)}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    boxes.length = 0
-    boxes.push({ el: p.a, r: p.ra }, { el: p.b, r: p.rb })
-    checkPair(0, 1)
+    const found = checkPair(p.a, p.b)
+    if (!found || seen.has(found.detail)) continue
+    seen.add(found.detail)
+    out.push(found)
   }
-  function checkPair(i: number, j: number) {
-    const a = boxes[i]
-    const b = boxes[j]
+  function checkPair(a: Box, b: Box): Finding | undefined {
     if (a.el.contains(b.el) || b.el.contains(a.el)) return
     // A checkbox inside its own big label counts as one target.
     if (a.el.closest('label') && a.el.closest('label') === b.el.closest('label')) return
@@ -107,14 +114,9 @@ export function auditInPage(o: AuditOptions): Finding[] {
     if (inTabbar(a.el) !== inTabbar(b.el) && !pinned(inTabbar(a.el) ? b.el : a.el)) return
     // Scrolling content that slides under a pinned bar can only be tapped where it
     // still shows, so measure its visible part only.
-    const pinnedBox = (el: Element) => {
-      let box: DOMRect | undefined
-      for (let e: Element | null = el; e; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) box = e.getBoundingClientRect()
-      return box
-    }
     for (const [p, s] of [[a, b], [b, a]] as const) {
-      if (!pinned(p.el) || pinned(s.el)) continue
-      const box = pinnedBox(p.el)!
+      if (!p.pin || s.pin) continue
+      const box = p.pin
       const r = s.r
       const top = r.top < box.top && r.bottom > box.top ? r.top : r.top < box.bottom && r.bottom > box.bottom ? box.bottom : r.top
       const bottom = r.top < box.top && r.bottom > box.top ? box.top : r.bottom
@@ -135,8 +137,9 @@ export function auditInPage(o: AuditOptions): Finding[] {
       dy = Math.max(b.r.top - a.r.bottom, a.r.top - b.r.bottom)
       gap = Math.max(dx, dy)
     }
-    if (dx < -1 && dy < -1) out.push({ kind: 'overlap', detail: `${name(a.el)} overlaps ${name(b.el)}` })
-    else if (gap >= -1 && gap < 7.5) out.push({ kind: 'target-gap', detail: `${name(a.el)} and ${name(b.el)} are ${Math.max(0, Math.round(gap))}px apart (needs 8)` })
+    if (dx < -1 && dy < -1) return { kind: 'overlap', detail: `${name(a.el)} overlaps ${name(b.el)}` }
+    if (gap >= -1 && gap < 7.5) return { kind: 'target-gap', detail: `${name(a.el)} and ${name(b.el)} are ${Math.max(0, Math.round(gap))}px apart (needs 8)` }
+    return undefined
   }
 
   // ---- Text size and contrast ----

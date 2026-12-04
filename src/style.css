@@ -433,7 +433,8 @@ button:not(.btn):not(.tab):active,
 /* One small line: rifle · conditions (two tap targets). */
 .shoot-info {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  /* A long rifle name shortens with "…" rather than pushing the conditions off the screen. */
+  grid-template-columns: fit-content(55%) minmax(0, 1fr);
   gap: var(--gap);
 }
 

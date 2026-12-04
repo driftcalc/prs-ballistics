@@ -134,6 +134,31 @@ const STATES: { name: string; mixed?: boolean; open: (p: Page) => Promise<void> 
   { name: 'Check accuracy', open: (p) => go(p, '#/check') },
   { name: 'Data & backup', open: (p) => go(p, '#/data') },
   { name: 'Style guide', mixed: true, open: (p) => go(p, '#/styleguide') },
+  // Last, because they rename the test rifle: a long name must shorten with "…" on
+  // Shoot, and its extra line in the Log shot sheet slides HIT / MISS under the
+  // pinned Save strip (what the publish server saw).
+  {
+    name: 'Shoot · long rifle name',
+    open: async (p) => {
+      await p.evaluate(() => {
+        const d = JSON.parse(localStorage.getItem('prs.data')!)
+        d.profiles[0].name = '6.5 Creedmoor Tikka T3x CTR match rifle'
+        localStorage.setItem('prs.data', JSON.stringify(d))
+      })
+      await p.reload()
+      await go(p, '#/shoot')
+      await waitText(p, '[data-readout="elev"] [data-part="num"]', /\d/)
+    },
+  },
+  {
+    name: 'Shoot · log shot sheet, long rifle name',
+    open: async (p) => {
+      await go(p, '#/shoot')
+      await click(p, '[data-action="log-shot"]')
+      await waitText(p, '[data-predicted]', /Predicted/)
+      await click(p, '.sheet [data-value="hit"]')
+    },
+  },
 ]
 
 const FIRST_RUN: typeof STATES = [
