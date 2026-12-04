@@ -30,7 +30,9 @@ import {
 //      them count as out of date, so the Match screen asks to "Update all cards" (they are never changed silently).
 // 11 = uphill/downhill angle (shoot.angleDeg, log entry wind.angleDeg, stage target angleDeg) and scope
 //      elevation travel on rifles (scopeTravel + scopeTravelUnit). All optional: missing = flat / no limit.
-export const DATA_VERSION = 11
+// 12 = range card may show the density-altitude view (settings.rangeCard.view = 'da') with columns 2,000 ft
+//      apart (daStepFt = 2000). Both optional: missing = Today view, 1,000 ft. Nothing to convert.
+export const DATA_VERSION = 12
 const STORE_KEY = 'prs.data'
 
 export interface ShootState extends WindInputs {
@@ -57,7 +59,14 @@ export interface Settings {
   /** The two wind speeds stage cards show holds for. */
   cardWindsMph: [number, number]
   /** Range card table: distance between rows and the farthest row. */
-  rangeCard: { stepYd: 25 | 50; maxYd: number }
+  rangeCard: {
+    stepYd: 25 | 50
+    maxYd: number
+    /** 'da' = one elevation column per density altitude; missing = today's card. */
+    view?: 'da'
+    /** Distance between DA columns; missing = 1,000 ft. */
+    daStepFt?: 2000
+  }
   /** When the last full backup was exported, to remind the user. */
   lastBackupAt?: string
   /** User closed the "add to Home Screen" tip. */
@@ -105,7 +114,7 @@ function rangeCardSettings(v: unknown): Settings['rangeCard'] {
   const r = (v ?? {}) as Partial<Settings['rangeCard']>
   const stepYd = r.stepYd === 25 ? 25 : 50
   const ok = typeof r.maxYd === 'number' && r.maxYd >= RANGE_CARD_MIN_YD && r.maxYd <= RANGE_CARD_MAX_YD && r.maxYd % 50 === 0
-  return { stepYd, maxYd: ok ? r.maxYd! : 1000 }
+  return { stepYd, maxYd: ok ? r.maxYd! : 1000, ...(r.view === 'da' ? { view: 'da' as const } : {}), ...(r.daStepFt === 2000 ? { daStepFt: 2000 as const } : {}) }
 }
 
 /**

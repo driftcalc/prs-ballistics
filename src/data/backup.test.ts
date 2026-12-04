@@ -32,7 +32,7 @@ function sampleData(): AppData {
   d.profiles[0].guessed = ['twistIn']
   d.conditions.temperatureF = 33
   d.shoot = { ...d.shoot, profileId: 'b', rangeYd: 450, windClock: 10, angleDeg: -7 }
-  d.settings = { angleUnit: 'moa', theme: 'night', glove: true, leftHanded: true, holdMode: 'hold', cardWindsMph: [4, 8], rangeCard: { stepYd: 25, maxYd: 650 } }
+  d.settings = { angleUnit: 'moa', theme: 'night', glove: true, leftHanded: true, holdMode: 'hold', cardWindsMph: [4, 8], rangeCard: { stepYd: 25, maxYd: 650, view: 'da', daStepFt: 2000 } }
   d.matches = [
     {
       id: 'm1',

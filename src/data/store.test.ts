@@ -116,6 +116,13 @@ describe('upgrading saved data', () => {
     expect(normalizeSettings({}).rangeCard).toEqual({ stepYd: 50, maxYd: 1000 })
   })
 
+  it('range card (version 12): keeps the DA view and 2,000 ft columns; anything else is the Today view, 1,000 ft', () => {
+    expect(normalizeSettings({ rangeCard: { stepYd: 50, maxYd: 1000, view: 'da', daStepFt: 2000 } }).rangeCard).toEqual({ stepYd: 50, maxYd: 1000, view: 'da', daStepFt: 2000 })
+    expect(normalizeSettings({ rangeCard: { stepYd: 50, maxYd: 1000, view: 'today', daStepFt: 1500 } as never }).rangeCard).toEqual({ stepYd: 50, maxYd: 1000 })
+    const v11 = { ...emptyData(), version: 11 } as unknown as AppData
+    expect(upgradeSaved(v11).settings.rangeCard).toEqual({ stepYd: 50, maxYd: 1000 })
+  })
+
   it('card wind speeds: keeps two whole speeds 1–60 mph, otherwise 5 and 10', () => {
     expect(normalizeSettings({ cardWindsMph: [4, 8] }).cardWindsMph).toEqual([4, 8])
     expect(normalizeSettings({ cardWindsMph: [0, 8] as never }).cardWindsMph).toEqual([5, 10])
